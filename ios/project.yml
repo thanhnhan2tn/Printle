@@ -56,6 +56,8 @@ targets:
       - path: Shared/Core/EscPos
       - path: Shared/Core/Imaging
       - path: Shared/Core/Tiling
+      - path: ../spec
+        buildPhase: resources
 schemes:
   TilePrintApp:
     build:

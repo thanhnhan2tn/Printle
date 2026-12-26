@@ -7,6 +7,13 @@ import TilePrintCore
 final class GoldenVectorTests: XCTestCase {
 
     private func loadSpecJSON(_ filename: String) throws -> [String: Any] {
+        let baseName = filename.replacingOccurrences(of: ".json", with: "")
+        if let bundleUrl = Bundle(for: GoldenVectorTests.self).url(forResource: baseName, withExtension: "json") {
+            let data = try Data(contentsOf: bundleUrl)
+            if let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                return obj
+            }
+        }
         let candidates = [
             URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("../spec/\(filename)"),
             URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("spec/\(filename)"),
