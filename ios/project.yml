@@ -56,8 +56,6 @@ targets:
       - path: Shared/Core/EscPos
       - path: Shared/Core/Imaging
       - path: Shared/Core/Tiling
-    dependencies:
-      - target: TilePrintApp
 schemes:
   TilePrintApp:
     build:
