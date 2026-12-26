@@ -20,8 +20,11 @@ targets:
         PRODUCT_NAME: Printile
         PRODUCT_BUNDLE_IDENTIFIER: com.tileprint.app
         INFOPLIST_KEY_CFBundleDisplayName: "Printile: Thermal & Tile Print"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Printile connects to BLE thermal printers."
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Printile connects to TCP/IP ESC/POS thermal printers on your local network."
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Printile imports photos to tile and print on thermal printers."
     entitlements:
       path: TilePrintApp/TilePrintApp.entitlements
       properties:

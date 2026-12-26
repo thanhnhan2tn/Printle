@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
+import PhotosUI
 
 struct ContentView: View {
     @Environment(\.modelContext) private var context
@@ -34,6 +35,27 @@ struct ContentView: View {
             MockRollView(virtualRoll: virtualRoll)
                 .tabItem { Label("Roll", systemImage: "scroll.fill") }
                 .tag(4)
+        }
+        .safeAreaInset(edge: .top) {
+            if let banner = statusBanner {
+                HStack(spacing: 8) {
+                    Text(banner)
+                        .font(.caption.weight(.medium))
+                        .lineLimit(2)
+                    Spacer()
+                    Button {
+                        statusBanner = nil
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .padding(.horizontal, 12)
+                .padding(.top, 4)
+            }
         }
         .onAppear {
             seedPrintersIfNeeded()
@@ -157,6 +179,7 @@ struct TilingStudioView: View {
     @State private var ditherAlg: DitherAlgorithm = .atkinson
     @State private var selectedTileIndex = 0
     @State private var showImporter = false
+    @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var guidedQueueActive = false
     @State private var guidedQueueIndex = 0
     @State private var previewImage: UIImage?
@@ -178,8 +201,19 @@ struct TilingStudioView: View {
         NavigationStack {
             Form {
                 Section("Source") {
-                    Button("Import Image or PDF") { showImporter = true }
-                    Button("Check Share Extension Inbox") { loadFromAppGroup() }
+                    PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                        Label("Pick Photo from Library", systemImage: "photo.on.rectangle")
+                    }
+                    Button {
+                        showImporter = true
+                    } label: {
+                        Label("Import File (PDF / Image)", systemImage: "doc.badge.plus")
+                    }
+                    Button {
+                        loadFromAppGroup()
+                    } label: {
+                        Label("Check Share Extension Inbox", systemImage: "tray.and.arrow.down")
+                    }
                     if pdfPageCount > 1 {
                         Stepper("PDF Page \(pdfCurrentPage + 1) / \(pdfPageCount)", value: $pdfCurrentPage, in: 0...(pdfPageCount - 1))
                             .onChange(of: pdfCurrentPage) { _, newPage in
@@ -256,21 +290,82 @@ struct TilingStudioView: View {
                 }
             }
             .navigationTitle("Tiling Studio")
-            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.image, .pdf]) { result in
-                if case .success(let url) = result {
-                    if url.pathExtension.lowercased() == "pdf" {
-                        pdfURL = url
-                        if let res = TileRenderer.renderPDFPage(url: url, pageIndex: 0) {
-                            sourceImage = res.image
-                            pdfPageCount = res.pageCount
-                            pdfCurrentPage = 0
+            .onChange(of: selectedPhotoItem) { _, newItem in
+                guard let newItem else { return }
+                Task {
+                    do {
+                        if let data = try await newItem.loadTransferable(type: Data.self),
+                           let img = UIImage(data: data) {
+                            await MainActor.run {
+                                pdfURL = nil
+                                pdfPageCount = 0
+                                pdfCurrentPage = 0
+                                selectedTileIndex = 0
+                                sourceImage = img
+                                refreshPreview()
+                                statusBanner = "Loaded photo (\(Int(img.size.width))x\(Int(img.size.height)))"
+                            }
+                        } else {
+                            await MainActor.run { statusBanner = "Could not decode selected photo" }
                         }
-                    } else if let data = try? Data(contentsOf: url) {
-                        pdfURL = nil
-                        pdfPageCount = 0
-                        sourceImage = UIImage(data: data)
+                    } catch {
+                        await MainActor.run { statusBanner = "Photo load error: \(error.localizedDescription)" }
                     }
-                    refreshPreview()
+                }
+            }
+            .onChange(of: paperTarget) { _, _ in selectedTileIndex = 0; refreshPreview() }
+            .onChange(of: mode) { _, _ in selectedTileIndex = 0; refreshPreview() }
+            .onChange(of: overlapMm) { _, _ in refreshPreview() }
+            .onChange(of: tileHeightMm) { _, _ in refreshPreview() }
+            .onChange(of: autoOrientation) { _, _ in selectedTileIndex = 0; refreshPreview() }
+            .onChange(of: cropMarks) { _, _ in refreshPreview() }
+            .onChange(of: crosshairs) { _, _ in refreshPreview() }
+            .onChange(of: miniMapHeader) { _, _ in refreshPreview() }
+            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.image, .pdf]) { result in
+                switch result {
+                case .success(let url):
+                    let secured = url.startAccessingSecurityScopedResource()
+                    defer { if secured { url.stopAccessingSecurityScopedResource() } }
+                    do {
+                        let ext = url.pathExtension.isEmpty ? "dat" : url.pathExtension
+                        let localCopy = FileManager.default.temporaryDirectory
+                            .appendingPathComponent("import_\(UUID().uuidString).\(ext)")
+                        if FileManager.default.fileExists(atPath: localCopy.path) {
+                            try? FileManager.default.removeItem(at: localCopy)
+                        }
+                        try FileManager.default.copyItem(at: url, to: localCopy)
+
+                        if ext.lowercased() == "pdf" {
+                            if let res = TileRenderer.renderPDFPage(url: localCopy, pageIndex: 0) {
+                                pdfURL = localCopy
+                                pdfPageCount = res.pageCount
+                                pdfCurrentPage = 0
+                                selectedTileIndex = 0
+                                sourceImage = res.image
+                                refreshPreview()
+                                statusBanner = "Loaded PDF (\(res.pageCount) pages)"
+                            } else {
+                                statusBanner = "Could not render PDF file"
+                            }
+                        } else {
+                            let data = try Data(contentsOf: localCopy)
+                            if let img = UIImage(data: data) {
+                                pdfURL = nil
+                                pdfPageCount = 0
+                                pdfCurrentPage = 0
+                                selectedTileIndex = 0
+                                sourceImage = img
+                                refreshPreview()
+                                statusBanner = "Loaded image (\(Int(img.size.width))x\(Int(img.size.height)))"
+                            } else {
+                                statusBanner = "Unsupported image format"
+                            }
+                        }
+                    } catch {
+                        statusBanner = "Import failed: \(error.localizedDescription)"
+                    }
+                case .failure(let error):
+                    statusBanner = "File picker error: \(error.localizedDescription)"
                 }
             }
             .alert("Guided Print Queue (\(guidedQueueIndex + 1)/\(plan.tiles.count))", isPresented: $guidedQueueActive) {
