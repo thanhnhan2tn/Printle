@@ -19,6 +19,8 @@ targets:
       base:
         PRODUCT_NAME: Printile
         PRODUCT_BUNDLE_IDENTIFIER: com.tileprint.app
+        MARKETING_VERSION: "1.0.2"
+        CURRENT_PROJECT_VERSION: "3"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_CFBundleDisplayName: "Printile: Thermal & Tile Print"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
