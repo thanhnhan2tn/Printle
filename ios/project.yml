@@ -6,7 +6,6 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    PRODUCT_NAME: Printile
     GENERATE_INFOPLIST_FILE: YES
 targets:
   TilePrintApp:
@@ -18,6 +17,7 @@ targets:
       - path: Shared
     settings:
       base:
+        PRODUCT_NAME: Printile
         PRODUCT_BUNDLE_IDENTIFIER: com.tileprint.app
         INFOPLIST_KEY_CFBundleDisplayName: "Printile: Thermal & Tile Print"
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Printile connects to BLE thermal printers."
