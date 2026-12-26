@@ -1,0 +1,97 @@
+{
+  "version": "1.0.0",
+  "dotsPerMm": 8.0,
+  "description": "Shared Auto-Tiling math golden test cases for Android (Kotlin) and iOS (Swift)",
+  "cases": [
+    {
+      "id": "a4_on_58mm_strip_4mm_overlap_portrait",
+      "sourceWidthMm": 210.0,
+      "sourceHeightMm": 297.0,
+      "printableWidthDots": 384,
+      "overlapMm": 4.0,
+      "mode": "STRIP_1D",
+      "tileHeightMm": 0.0,
+      "autoOrientation": true,
+      "expectedRotated": false,
+      "expectedCols": 5,
+      "expectedRows": 1,
+      "expectedTiles": [
+        { "row": 0, "col": 0, "label": "S1", "srcX": 0, "srcY": 0, "srcW": 384, "srcH": 2376 },
+        { "row": 0, "col": 1, "label": "S2", "srcX": 352, "srcY": 0, "srcW": 384, "srcH": 2376 },
+        { "row": 0, "col": 2, "label": "S3", "srcX": 704, "srcY": 0, "srcW": 384, "srcH": 2376 },
+        { "row": 0, "col": 3, "label": "S4", "srcX": 1056, "srcY": 0, "srcW": 384, "srcH": 2376 },
+        { "row": 0, "col": 4, "label": "S5", "srcX": 1408, "srcY": 0, "srcW": 272, "srcH": 2376 }
+      ]
+    },
+    {
+      "id": "a4_landscape_auto_orient_on_58mm",
+      "sourceWidthMm": 297.0,
+      "sourceHeightMm": 210.0,
+      "printableWidthDots": 384,
+      "overlapMm": 4.0,
+      "mode": "STRIP_1D",
+      "tileHeightMm": 0.0,
+      "autoOrientation": true,
+      "expectedRotated": true,
+      "expectedCols": 5,
+      "expectedRows": 1,
+      "expectedTiles": [
+        { "row": 0, "col": 0, "label": "S1", "srcX": 0, "srcY": 0, "srcW": 384, "srcH": 2376 },
+        { "row": 0, "col": 4, "label": "S5", "srcX": 1408, "srcY": 0, "srcW": 272, "srcH": 2376 }
+      ]
+    },
+    {
+      "id": "a4_on_80mm_strip_4mm_overlap",
+      "sourceWidthMm": 210.0,
+      "sourceHeightMm": 297.0,
+      "printableWidthDots": 576,
+      "overlapMm": 4.0,
+      "mode": "STRIP_1D",
+      "tileHeightMm": 0.0,
+      "autoOrientation": false,
+      "expectedRotated": false,
+      "expectedCols": 4,
+      "expectedRows": 1,
+      "expectedTiles": [
+        { "row": 0, "col": 0, "label": "S1", "srcX": 0, "srcY": 0, "srcW": 576, "srcH": 2376 },
+        { "row": 0, "col": 1, "label": "S2", "srcX": 544, "srcY": 0, "srcW": 576, "srcH": 2376 },
+        { "row": 0, "col": 2, "label": "S3", "srcX": 1088, "srcY": 0, "srcW": 576, "srcH": 2376 },
+        { "row": 0, "col": 3, "label": "S4", "srcX": 1632, "srcY": 0, "srcW": 48, "srcH": 2376 }
+      ]
+    },
+    {
+      "id": "a4_on_58mm_grid_2d_150mm_height",
+      "sourceWidthMm": 210.0,
+      "sourceHeightMm": 297.0,
+      "printableWidthDots": 384,
+      "overlapMm": 4.0,
+      "mode": "GRID_2D",
+      "tileHeightMm": 150.0,
+      "autoOrientation": false,
+      "expectedRotated": false,
+      "expectedCols": 5,
+      "expectedRows": 3,
+      "expectedTiles": [
+        { "row": 0, "col": 0, "label": "R1-C1", "srcX": 0, "srcY": 0, "srcW": 384, "srcH": 1200 },
+        { "row": 0, "col": 1, "label": "R1-C2", "srcX": 352, "srcY": 0, "srcW": 384, "srcH": 1200 },
+        { "row": 2, "col": 4, "label": "R3-C5", "srcX": 1408, "srcY": 2336, "srcW": 272, "srcH": 40 }
+      ]
+    },
+    {
+      "id": "single_fit_no_tiling",
+      "sourceWidthMm": 40.0,
+      "sourceHeightMm": 60.0,
+      "printableWidthDots": 384,
+      "overlapMm": 4.0,
+      "mode": "STRIP_1D",
+      "tileHeightMm": 0.0,
+      "autoOrientation": true,
+      "expectedRotated": false,
+      "expectedCols": 1,
+      "expectedRows": 1,
+      "expectedTiles": [
+        { "row": 0, "col": 0, "label": "S1", "srcX": 0, "srcY": 0, "srcW": 320, "srcH": 480 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "flows": [
+    {
+      "flowId": "E2E-02",
+      "testMethod": "e2e02_autoTilingStripModeA4On58mm",
+      "passed": true,
+      "jobsBefore": 3,
+      "jobsAfter": 8,
+      "newJobs": 5,
+      "mp4": "artifacts/e2e/android/E2E-02.mp4",
+      "mp4Size": 71795,
+      "gif": "artifacts/e2e/android/E2E-02.gif",
+      "gifSize": 472534,
+      "keyframe": "artifacts/e2e/android/E2E-02_keyframe.png",
+      "keyframeSize": 9234
+    }
+  ],
+  "stitchResult": "{\n  \"outputPath\": \"artifacts/printed_strips/reconstructed_poster.png\",\n  \"tilesCount\": 5,\n  \"cols\": 5,\n  \"rows\": 1,\n  \"reconstructedWidth\": 1680,\n  \"reconstructedHeight\": 2376,\n  \"overlapDots\": 32,\n  \"overlapPairsChecked\": 4,\n  \"overlapAgreementPercent\": 98.55,\n  \"passed\": true\n}\n"
+}

@@ -1,0 +1,17 @@
+# Android
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+*.iml
+
+# iOS
+ios/.build/
+ios/Printile.xcodeproj/
+ios/build/
+*.xcuserdata
+
+# Python / OS
+__pycache__/
+*.pyc
+.DS_Store

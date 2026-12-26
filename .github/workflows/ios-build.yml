@@ -1,0 +1,55 @@
+name: Build Printile iOS (.ipa)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ios/**'
+      - 'spec/**'
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Run Unit Tests (TilePrintTests)
+        working-directory: ios
+        run: |
+          xcodebuild test \
+            -project Printile.xcodeproj \
+            -scheme TilePrintApp \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build Unsigned iOS App & Package .ipa
+        working-directory: ios
+        run: |
+          xcodebuild build \
+            -project Printile.xcodeproj \
+            -scheme TilePrintApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+          mkdir -p build/ipa/Payload
+          cp -r build/Build/Products/Release-iphoneos/Printile.app build/ipa/Payload/
+          cd build/ipa
+          zip -r ../../Printile-unsigned.ipa Payload
+
+      - name: Upload Printile-unsigned.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Printile-unsigned-ipa
+          path: ios/Printile-unsigned.ipa

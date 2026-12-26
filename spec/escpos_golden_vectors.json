@@ -1,0 +1,84 @@
+{
+  "version": "1.0.0",
+  "description": "Shared ESC/POS GS v 0 golden test vectors for Android (Kotlin) and iOS (Swift)",
+  "constants": {
+    "ESC_INIT": "1B40",
+    "GS_V_0_HEADER": "1D7630",
+    "FEED_3_LINES": "1B6403",
+    "CUT_PARTIAL": "1D564200"
+  },
+  "vectors": [
+    {
+      "id": "8x2_checkerboard",
+      "width": 8,
+      "height": 2,
+      "maxBandHeight": 256,
+      "initPrinter": true,
+      "feedLines": 0,
+      "cut": false,
+      "pixels": [
+        1, 0, 1, 0, 1, 0, 1, 0,
+        0, 1, 0, 1, 0, 1, 0, 1
+      ],
+      "expectedHex": "1B401D76300001000200AA55"
+    },
+    {
+      "id": "16x2_solid_and_empty",
+      "width": 16,
+      "height": 2,
+      "maxBandHeight": 256,
+      "initPrinter": true,
+      "feedLines": 0,
+      "cut": false,
+      "pixels": [
+        1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+      ],
+      "expectedHex": "1B401D76300002000200FFFF0000"
+    },
+    {
+      "id": "10x1_non_byte_aligned",
+      "width": 10,
+      "height": 1,
+      "maxBandHeight": 256,
+      "initPrinter": true,
+      "feedLines": 0,
+      "cut": false,
+      "pixels": [
+        1, 1, 1, 1, 1, 1, 1, 1, 1, 0
+      ],
+      "expectedHex": "1B401D76300002000100FF80"
+    },
+    {
+      "id": "8x5_banded_max2_with_feed_and_cut",
+      "width": 8,
+      "height": 5,
+      "maxBandHeight": 2,
+      "initPrinter": true,
+      "feedLines": 3,
+      "cut": true,
+      "pixels": [
+        1, 0, 0, 0, 0, 0, 0, 0,
+        0, 1, 0, 0, 0, 0, 0, 0,
+        0, 0, 1, 0, 0, 0, 0, 0,
+        0, 0, 0, 1, 0, 0, 0, 0,
+        0, 0, 0, 0, 1, 0, 0, 0
+      ],
+      "expectedHex": "1B401D7630000100020080401D7630000100020020101D76300001000100081B64031D564200"
+    }
+  ],
+  "chunkingVectors": [
+    {
+      "id": "mtu_20_split_45",
+      "totalBytes": 45,
+      "mtu": 20,
+      "expectedChunkSizes": [20, 20, 5]
+    },
+    {
+      "id": "mtu_180_exact_360",
+      "totalBytes": 360,
+      "mtu": 180,
+      "expectedChunkSizes": [180, 180]
+    }
+  ]
+}

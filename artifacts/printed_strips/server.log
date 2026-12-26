@@ -1,0 +1,12 @@
+[2026-12-26T08:02:42Z] TilePrint Mock ESC/POS Server listening on 0.0.0.0:9100 -> artifacts/printed_strips
+[2026-12-26T08:57:49Z] Job #0001 from 127.0.0.1:41963 -> 384x484 dots, bands=2, bytes=23253, chunks=1, 825.52ms, saved=job_0001.png
+[2026-12-26T09:13:50Z] Job #0002 from 127.0.0.1:34483 -> 384x484 dots, bands=2, bytes=23253, chunks=2, 957.49ms, saved=job_0002.png
+[2026-12-26T10:06:19Z] Job #0003 from 127.0.0.1:60821 -> 384x2440 dots, bands=10, bytes=117209, chunks=8, 968.97ms, saved=job_0003.png
+[2026-12-26T10:13:06Z] Job #0004 from 127.0.0.1:57021 -> 384x2440 dots, bands=10, bytes=117209, chunks=8, 911.39ms, saved=job_0004.png
+[2026-12-26T10:13:23Z] Job #0005 from 127.0.0.1:54737 -> 384x2440 dots, bands=10, bytes=117209, chunks=4, 327.51ms, saved=job_0005.png
+[2026-12-26T10:13:34Z] Job #0006 from 127.0.0.1:37321 -> 384x2440 dots, bands=10, bytes=117209, chunks=3, 427.83ms, saved=job_0006.png
+[2026-12-26T10:13:47Z] Job #0007 from 127.0.0.1:41819 -> 384x2440 dots, bands=10, bytes=117209, chunks=4, 642.02ms, saved=job_0007.png
+[2026-12-26T10:13:55Z] Job #0008 from 127.0.0.1:54779 -> 384x2440 dots, bands=10, bytes=117209, chunks=3, 481.76ms, saved=job_0008.png
+[2026-12-26T10:36:32Z] Job #0009 from 127.0.0.1:51157 -> 384x626 dots, bands=3, bytes=30081, chunks=4, 4562.93ms, saved=job_0009.png
+[2026-12-26T10:41:22Z] Job #0010 from 127.0.0.1:48083 -> 384x626 dots, bands=3, bytes=30081, chunks=4, 1351.96ms, saved=job_0010.png
+[2026-12-26T10:42:59Z] Server stopped.

@@ -1,0 +1,19 @@
+{
+  "flows": [
+    {
+      "flowId": "E2E-05",
+      "testMethod": "e2e05_thermerReceiptBuilderVietnameseQrBarcode",
+      "passed": true,
+      "jobsBefore": 8,
+      "jobsAfter": 10,
+      "newJobs": 2,
+      "mp4": "artifacts/e2e/android/E2E-05.mp4",
+      "mp4Size": 118715,
+      "gif": "artifacts/e2e/android/E2E-05.gif",
+      "gifSize": 675963,
+      "keyframe": "artifacts/e2e/android/E2E-05_keyframe.png",
+      "keyframeSize": 183174
+    }
+  ],
+  "stitchResult": null
+}
