@@ -198,6 +198,59 @@ public final class BlePrinterTransport: NSObject, PrinterTransport, CBCentralMan
     }
 }
 
+public struct DiscoveredBlePrinter: Identifiable, Equatable {
+    public let id: UUID
+    public let name: String
+    public let rssi: Int
+}
+
+/// First-party CoreBluetooth BLE scanner for discovering MTP-2 BLE / thermal printers.
+public final class BlePrinterScanner: NSObject, ObservableObject, CBCentralManagerDelegate {
+    @Published public var devices: [DiscoveredBlePrinter] = []
+    @Published public var isScanning: Bool = false
+    private var central: CBCentralManager?
+
+    public func startScan() {
+        devices.removeAll()
+        isScanning = true
+        central = CBCentralManager(delegate: self, queue: .main)
+    }
+
+    public func stopScan() {
+        central?.stopScan()
+        isScanning = false
+    }
+
+    public func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        guard central.state == .poweredOn else {
+            isScanning = false
+            return
+        }
+        central.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
+    }
+
+    public func centralManager(
+        _ central: CBCentralManager,
+        didDiscover peripheral: CBPeripheral,
+        advertisementData: [String: Any],
+        rssi RSSI: NSNumber
+    ) {
+        let name = peripheral.name ?? (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? "BLE Device (\(peripheral.identifier.uuidString.prefix(6)))"
+        let item = DiscoveredBlePrinter(id: peripheral.identifier, name: name, rssi: RSSI.intValue)
+        if let idx = devices.firstIndex(where: { $0.id == item.id }) {
+            devices[idx] = item
+        } else {
+            devices.append(item)
+        }
+        devices.sort { lhs, rhs in
+            let lMatch = lhs.name.uppercased().contains("MTP") || lhs.name.uppercased().contains("PRINT")
+            let rMatch = rhs.name.uppercased().contains("MTP") || rhs.name.uppercased().contains("PRINT")
+            if lMatch != rMatch { return lMatch }
+            return lhs.rssi > rhs.rssi
+        }
+    }
+}
+
 /// In-memory Virtual Mock Printer decoding GS v 0 bands.
 public final class VirtualMockTransport: PrinterTransport {
     public struct DecodedJob {

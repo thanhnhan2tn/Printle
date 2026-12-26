@@ -99,6 +99,16 @@ class TilePrintViewModel(application: Application) : AndroidViewModel(applicatio
     private val _receiptPreview = MutableStateFlow<Bitmap?>(null)
     val receiptPreview: StateFlow<Bitmap?> = _receiptPreview.asStateFlow()
 
+    val scanner = com.tileprint.core.transport.BluetoothPrinterScanner(application)
+
+    private val _connectedPrinterId = MutableStateFlow<Long?>(null)
+    val connectedPrinterId: StateFlow<Long?> = _connectedPrinterId.asStateFlow()
+
+    private val _showConnectPopup = MutableStateFlow(false)
+    val showConnectPopup: StateFlow<Boolean> = _showConnectPopup.asStateFlow()
+
+    private var pendingPrintAction: (() -> Unit)? = null
+
     private val _snackbar = MutableStateFlow<String?>(null)
     val snackbar: StateFlow<String?> = _snackbar.asStateFlow()
 
@@ -109,6 +119,70 @@ class TilePrintViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             repo.ensureSeeded()
             refreshReceiptPreview()
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        scanner.stopScan()
+    }
+
+    fun dismissConnectPopup() {
+        _showConnectPopup.value = false
+        pendingPrintAction = null
+        scanner.stopScan()
+    }
+
+    fun openConnectPopup(onConnected: (() -> Unit)? = null) {
+        pendingPrintAction = onConnected
+        _showConnectPopup.value = true
+        scanner.startScan()
+    }
+
+    fun connectAndActivateDiscovered(
+        discovered: com.tileprint.core.transport.DiscoveredPrinter,
+        paperWidthMm: Int = 58
+    ) {
+        viewModelScope.launch {
+            val dots = if (paperWidthMm >= 80) 576 else 384
+            val existing = printers.value.firstOrNull { it.address.equals(discovered.address, ignoreCase = true) }
+            val id = if (existing != null) {
+                repo.setActivePrinter(existing.id)
+                existing.id
+            } else {
+                repo.addPrinter(
+                    name = discovered.name,
+                    type = discovered.transportType,
+                    address = discovered.address,
+                    paperWidthMm = paperWidthMm,
+                    printableDots = dots,
+                    makeActive = true
+                )
+            }
+            _connectedPrinterId.value = id
+            _showConnectPopup.value = false
+            scanner.stopScan()
+            recomputeTiling()
+            refreshReceiptPreview()
+            _snackbar.value = "Selected ${discovered.name}"
+
+            val action = pendingPrintAction
+            pendingPrintAction = null
+            action?.invoke()
+        }
+    }
+
+    fun connectSavedPrinter(printer: PrinterProfileEntity) {
+        viewModelScope.launch {
+            repo.setActivePrinter(printer.id)
+            _connectedPrinterId.value = printer.id
+            _showConnectPopup.value = false
+            scanner.stopScan()
+            recomputeTiling()
+            refreshReceiptPreview()
+            val action = pendingPrintAction
+            pendingPrintAction = null
+            action?.invoke()
         }
     }
 
@@ -445,15 +519,31 @@ class TilePrintViewModel(application: Application) : AndroidViewModel(applicatio
         printSingleTile(tile, advanceQueue = true)
     }
 
+    private fun isPhysicalUnconnected(printer: PrinterProfileEntity?): Boolean {
+        if (printer == null) return true
+        val type = runCatching { TransportType.valueOf(printer.transportType) }.getOrNull() ?: return false
+        return (type == TransportType.BLUETOOTH_SPP || type == TransportType.BLUETOOTH_BLE || type == TransportType.USB_OTG) &&
+            _connectedPrinterId.value != printer.id
+    }
+
     fun reprintSelectedTile() {
         val s = _tilingState.value
         val plan = s.plan ?: return
         val tile = plan.tiles.getOrNull(s.selectedTileIndex) ?: return
+        val printer = activePrinter()
+        if (isPhysicalUnconnected(printer)) {
+            openConnectPopup { printSingleTile(tile, advanceQueue = false) }
+            return
+        }
         printSingleTile(tile, advanceQueue = false)
     }
 
     private fun printSingleTile(tile: TileSpec, advanceQueue: Boolean) {
-        val printer = activePrinter() ?: return
+        val printer = activePrinter()
+        if (printer == null || isPhysicalUnconnected(printer)) {
+            openConnectPopup { printSingleTile(tile, advanceQueue) }
+            return
+        }
         val s = _tilingState.value
         val src = s.sourceBitmap ?: return
         val plan = s.plan ?: return
@@ -487,6 +577,7 @@ class TilePrintViewModel(application: Application) : AndroidViewModel(applicatio
             )
             res.fold(
                 onSuccess = { bytes ->
+                    _connectedPrinterId.value = printer.id
                     if (advanceQueue) {
                         val nextIdx = s.guidedQueueIndex + 1
                         if (nextIdx >= plan.tiles.size) {
@@ -515,8 +606,10 @@ class TilePrintViewModel(application: Application) : AndroidViewModel(applicatio
                     }
                 },
                 onFailure = { err ->
+                    _connectedPrinterId.value = null
                     _tilingState.update { it.copy(isPrinting = false, statusMessage = "Error: ${err.message}") }
-                    _snackbar.value = "Print failed: ${err.message}"
+                    _snackbar.value = "Connection failed: ${err.message}"
+                    openConnectPopup { printSingleTile(tile, advanceQueue) }
                 }
             )
         }
@@ -579,15 +672,26 @@ class TilePrintViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun printReceipt() {
-        val printer = activePrinter() ?: return
+        val printer = activePrinter()
+        if (printer == null || isPhysicalUnconnected(printer)) {
+            openConnectPopup { printReceipt() }
+            return
+        }
         viewModelScope.launch {
             val bmp = withContext(Dispatchers.Default) {
                 ReceiptRenderer.renderToBitmap(_receiptBlocks.value, printer.printableDots)
             }
             val res = repo.printBitmap("Receipt (${printer.name})", bmp, printer, DitherAlgorithm.THRESHOLD, cut = true)
-            _snackbar.value = res.fold(
-                onSuccess = { "Receipt printed ($it bytes)" },
-                onFailure = { "Print failed: ${it.message}" }
+            res.fold(
+                onSuccess = {
+                    _connectedPrinterId.value = printer.id
+                    _snackbar.value = "Receipt printed ($it bytes)"
+                },
+                onFailure = {
+                    _connectedPrinterId.value = null
+                    _snackbar.value = "Print failed: ${it.message}"
+                    openConnectPopup { printReceipt() }
+                }
             )
         }
     }

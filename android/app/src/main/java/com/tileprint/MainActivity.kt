@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
                 val backStack by navController.currentBackStackEntryAsState()
                 val currentRoute = backStack?.destination?.route ?: "home"
                 val snackbarMsg by vm.snackbar.collectAsState()
+                val showConnectPopup by vm.showConnectPopup.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 LaunchedEffect(snackbarMsg) {
@@ -70,6 +71,13 @@ class MainActivity : ComponentActivity() {
                         snackbarHostState.showSnackbar(it)
                         vm.clearSnackbar()
                     }
+                }
+
+                if (showConnectPopup) {
+                    com.tileprint.ui.ConnectPrinterPopup(
+                        vm = vm,
+                        onDismiss = { vm.dismissConnectPopup() }
+                    )
                 }
 
                 // If launched via Share Sheet, jump straight to Tiling Studio

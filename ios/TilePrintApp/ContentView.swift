@@ -439,10 +439,11 @@ struct PrintersView: View {
     let virtualRoll: VirtualMockTransport
     @Binding var statusBanner: String?
 
+    @StateObject private var bleScanner = BlePrinterScanner()
     @State private var showAdd = false
     @State private var newName = "TCP Lab Printer"
-    @State private var newType: TransportType = .tcpRaw
-    @State private var newAddress = "127.0.0.1:9100"
+    @State private var newType: TransportType = .bluetoothBle
+    @State private var newAddress = ""
     @State private var newWidthMm = 58
 
     var body: some View {
@@ -491,17 +492,47 @@ struct PrintersView: View {
             .sheet(isPresented: $showAdd) {
                 NavigationStack {
                     Form {
-                        TextField("Name", text: $newName)
-                        Picker("Transport", selection: $newType) {
-                            ForEach(TransportType.allCases) { t in Text(t.label).tag(t) }
+                        Section("Discover Nearby BLE Printers (MTP-2, etc.)") {
+                            Button(bleScanner.isScanning ? "Scanning..." : "Scan Bluetooth Printers") {
+                                bleScanner.startScan()
+                            }
+                            ForEach(bleScanner.devices) { dev in
+                                Button {
+                                    for item in printers { item.isActive = false }
+                                    context.insert(PrinterProfile(
+                                        name: dev.name,
+                                        transportType: TransportType.bluetoothBle.rawValue,
+                                        address: dev.id.uuidString,
+                                        paperWidthMm: newWidthMm,
+                                        printableDots: newWidthMm >= 80 ? 576 : 384,
+                                        isActive: true
+                                    ))
+                                    bleScanner.stopScan()
+                                    showAdd = false
+                                } label: {
+                                    VStack(alignment: .leading) {
+                                        Text(dev.name).bold()
+                                        Text("BLE • RSSI \(dev.rssi) dBm").font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
                         }
-                        TextField("Address", text: $newAddress)
-                        Picker("Width", selection: $newWidthMm) {
-                            Text("58mm (384 dots)").tag(58)
-                            Text("80mm (576 dots)").tag(80)
+
+                        Section("Manual Configuration") {
+                            TextField("Name", text: $newName)
+                            Picker("Transport", selection: $newType) {
+                                ForEach(TransportType.allCases) { t in Text(t.label).tag(t) }
+                            }
+                            TextField("Address", text: $newAddress)
+                            Picker("Width", selection: $newWidthMm) {
+                                Text("58mm (384 dots)").tag(58)
+                                Text("80mm (576 dots)").tag(80)
+                            }
                         }
                     }
                     .navigationTitle("Add Printer")
+                    .onAppear { bleScanner.startScan() }
+                    .onDisappear { bleScanner.stopScan() }
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Save") {
@@ -514,11 +545,15 @@ struct PrintersView: View {
                                     printableDots: newWidthMm >= 80 ? 576 : 384,
                                     isActive: true
                                 ))
+                                bleScanner.stopScan()
                                 showAdd = false
                             }
                         }
                         ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel") { showAdd = false }
+                            Button("Cancel") {
+                                bleScanner.stopScan()
+                                showAdd = false
+                            }
                         }
                     }
                 }
