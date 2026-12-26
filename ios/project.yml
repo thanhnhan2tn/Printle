@@ -7,6 +7,7 @@ settings:
   base:
     SWIFT_VERSION: "5.9"
     PRODUCT_NAME: Printile
+    GENERATE_INFOPLIST_FILE: YES
 targets:
   TilePrintApp:
     type: application
