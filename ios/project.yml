@@ -38,6 +38,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tileprint.app.share
         INFOPLIST_KEY_CFBundleDisplayName: "Printile"
+        INFOPLIST_FILE: ShareExtension/Info.plist
     entitlements:
       path: ShareExtension/ShareExtension.entitlements
       properties:
@@ -57,3 +58,12 @@ targets:
       - path: Shared/Core/Tiling
     dependencies:
       - target: TilePrintApp
+schemes:
+  TilePrintApp:
+    build:
+      targets:
+        TilePrintApp: all
+        TilePrintTests: [test]
+    test:
+      targets:
+        - TilePrintTests
