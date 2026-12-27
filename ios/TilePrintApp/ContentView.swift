@@ -204,6 +204,19 @@ struct TilingStudioView: View {
         )
     }
 
+    private var planTriggerKey: String {
+        "\(paperTarget.rawValue)|\(mode.rawValue)|\(autoOrientation)|\(rotationDegrees)"
+    }
+
+    private var previewTriggerKey: String {
+        "\(overlapMm)|\(tileHeightMm)|\(cropMarks)|\(crosshairs)|\(miniMapHeader)|\(flipHorizontal)|\(flipVertical)"
+    }
+
+    private var guidedTileLabel: String {
+        guard !plan.tiles.isEmpty else { return "" }
+        return plan.tiles[min(guidedQueueIndex, plan.tiles.count - 1)].label
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -215,22 +228,13 @@ struct TilingStudioView: View {
             }
             .navigationTitle("Tiling Studio")
             .onChange(of: selectedPhotoItem) { _, newItem in handleSelectedPhoto(newItem) }
-            .onChange(of: paperTarget) { _, _ in selectedTileIndex = 0; refreshPreview() }
-            .onChange(of: mode) { _, _ in selectedTileIndex = 0; refreshPreview() }
-            .onChange(of: overlapMm) { _, _ in refreshPreview() }
-            .onChange(of: tileHeightMm) { _, _ in refreshPreview() }
-            .onChange(of: autoOrientation) { _, _ in selectedTileIndex = 0; refreshPreview() }
-            .onChange(of: cropMarks) { _, _ in refreshPreview() }
-            .onChange(of: crosshairs) { _, _ in refreshPreview() }
-            .onChange(of: miniMapHeader) { _, _ in refreshPreview() }
-            .onChange(of: rotationDegrees) { _, _ in selectedTileIndex = 0; refreshPreview() }
-            .onChange(of: flipHorizontal) { _, _ in refreshPreview() }
-            .onChange(of: flipVertical) { _, _ in refreshPreview() }
+            .onChange(of: planTriggerKey) { _, _ in selectedTileIndex = 0; refreshPreview() }
+            .onChange(of: previewTriggerKey) { _, _ in refreshPreview() }
             .fileImporter(isPresented: $showImporter, allowedContentTypes: [.image, .pdf]) { result in
                 handleImportedFile(result)
             }
             .alert("Guided Print Queue (\(guidedQueueIndex + 1)/\(plan.tiles.count))", isPresented: $guidedQueueActive) {
-                Button("Print \(plan.tiles[min(guidedQueueIndex, plan.tiles.count - 1)].label)") {
+                Button("Print \(guidedTileLabel)") {
                     Task {
                         let tile = plan.tiles[min(guidedQueueIndex, plan.tiles.count - 1)]
                         await printTile(tile)
@@ -242,7 +246,7 @@ struct TilingStudioView: View {
                 }
                 Button("Close", role: .cancel) {}
             } message: {
-                Text("Tear off the previous strip, then tap Print for tile \(plan.tiles[min(guidedQueueIndex, plan.tiles.count - 1)].label).")
+                Text("Tear off the previous strip, then tap Print for tile \(guidedTileLabel).")
             }
         }
     }
