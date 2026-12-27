@@ -214,29 +214,7 @@ struct TilingStudioView: View {
                 printActionsSection
             }
             .navigationTitle("Tiling Studio")
-            .onChange(of: selectedPhotoItem) { _, newItem in
-                guard let newItem else { return }
-                Task {
-                    do {
-                        if let data = try await newItem.loadTransferable(type: Data.self),
-                           let img = UIImage(data: data) {
-                            await MainActor.run {
-                                pdfURL = nil
-                                pdfPageCount = 0
-                                pdfCurrentPage = 0
-                                selectedTileIndex = 0
-                                sourceImage = img
-                                refreshPreview()
-                                statusBanner = "Loaded photo (\(Int(img.size.width))x\(Int(img.size.height)))"
-                            }
-                        } else {
-                            await MainActor.run { statusBanner = "Could not decode selected photo" }
-                        }
-                    } catch {
-                        await MainActor.run { statusBanner = "Photo load error: \(error.localizedDescription)" }
-                    }
-                }
-            }
+            .onChange(of: selectedPhotoItem) { _, newItem in handleSelectedPhoto(newItem) }
             .onChange(of: paperTarget) { _, _ in selectedTileIndex = 0; refreshPreview() }
             .onChange(of: mode) { _, _ in selectedTileIndex = 0; refreshPreview() }
             .onChange(of: overlapMm) { _, _ in refreshPreview() }
@@ -249,51 +227,7 @@ struct TilingStudioView: View {
             .onChange(of: flipHorizontal) { _, _ in refreshPreview() }
             .onChange(of: flipVertical) { _, _ in refreshPreview() }
             .fileImporter(isPresented: $showImporter, allowedContentTypes: [.image, .pdf]) { result in
-                switch result {
-                case .success(let url):
-                    let secured = url.startAccessingSecurityScopedResource()
-                    defer { if secured { url.stopAccessingSecurityScopedResource() } }
-                    do {
-                        let ext = url.pathExtension.isEmpty ? "dat" : url.pathExtension
-                        let localCopy = FileManager.default.temporaryDirectory
-                            .appendingPathComponent("import_\(UUID().uuidString).\(ext)")
-                        if FileManager.default.fileExists(atPath: localCopy.path) {
-                            try? FileManager.default.removeItem(at: localCopy)
-                        }
-                        try FileManager.default.copyItem(at: url, to: localCopy)
-
-                        if ext.lowercased() == "pdf" {
-                            if let res = TileRenderer.renderPDFPage(url: localCopy, pageIndex: 0) {
-                                pdfURL = localCopy
-                                pdfPageCount = res.pageCount
-                                pdfCurrentPage = 0
-                                selectedTileIndex = 0
-                                sourceImage = res.image
-                                refreshPreview()
-                                statusBanner = "Loaded PDF (\(res.pageCount) pages)"
-                            } else {
-                                statusBanner = "Could not render PDF file"
-                            }
-                        } else {
-                            let data = try Data(contentsOf: localCopy)
-                            if let img = UIImage(data: data) {
-                                pdfURL = nil
-                                pdfPageCount = 0
-                                pdfCurrentPage = 0
-                                selectedTileIndex = 0
-                                sourceImage = img
-                                refreshPreview()
-                                statusBanner = "Loaded image (\(Int(img.size.width))x\(Int(img.size.height)))"
-                            } else {
-                                statusBanner = "Unsupported image format"
-                            }
-                        }
-                    } catch {
-                        statusBanner = "Import failed: \(error.localizedDescription)"
-                    }
-                case .failure(let error):
-                    statusBanner = "File picker error: \(error.localizedDescription)"
-                }
+                handleImportedFile(result)
             }
             .alert("Guided Print Queue (\(guidedQueueIndex + 1)/\(plan.tiles.count))", isPresented: $guidedQueueActive) {
                 Button("Print \(plan.tiles[min(guidedQueueIndex, plan.tiles.count - 1)].label)") {
@@ -310,6 +244,78 @@ struct TilingStudioView: View {
             } message: {
                 Text("Tear off the previous strip, then tap Print for tile \(plan.tiles[min(guidedQueueIndex, plan.tiles.count - 1)].label).")
             }
+        }
+    }
+
+    private func handleSelectedPhoto(_ newItem: PhotosPickerItem?) {
+        guard let newItem else { return }
+        Task {
+            do {
+                if let data = try await newItem.loadTransferable(type: Data.self),
+                   let img = UIImage(data: data) {
+                    await MainActor.run {
+                        pdfURL = nil
+                        pdfPageCount = 0
+                        pdfCurrentPage = 0
+                        selectedTileIndex = 0
+                        sourceImage = img
+                        refreshPreview()
+                        statusBanner = "Loaded photo (\(Int(img.size.width))x\(Int(img.size.height)))"
+                    }
+                } else {
+                    await MainActor.run { statusBanner = "Could not decode selected photo" }
+                }
+            } catch {
+                await MainActor.run { statusBanner = "Photo load error: \(error.localizedDescription)" }
+            }
+        }
+    }
+
+    private func handleImportedFile(_ result: Result<URL, Error>) {
+        switch result {
+        case .success(let url):
+            let secured = url.startAccessingSecurityScopedResource()
+            defer { if secured { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let ext = url.pathExtension.isEmpty ? "dat" : url.pathExtension
+                let localCopy = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("import_\(UUID().uuidString).\(ext)")
+                if FileManager.default.fileExists(atPath: localCopy.path) {
+                    try? FileManager.default.removeItem(at: localCopy)
+                }
+                try FileManager.default.copyItem(at: url, to: localCopy)
+
+                if ext.lowercased() == "pdf" {
+                    if let res = TileRenderer.renderPDFPage(url: localCopy, pageIndex: 0) {
+                        pdfURL = localCopy
+                        pdfPageCount = res.pageCount
+                        pdfCurrentPage = 0
+                        selectedTileIndex = 0
+                        sourceImage = res.image
+                        refreshPreview()
+                        statusBanner = "Loaded PDF (\(res.pageCount) pages)"
+                    } else {
+                        statusBanner = "Could not render PDF file"
+                    }
+                } else {
+                    let data = try Data(contentsOf: localCopy)
+                    if let img = UIImage(data: data) {
+                        pdfURL = nil
+                        pdfPageCount = 0
+                        pdfCurrentPage = 0
+                        selectedTileIndex = 0
+                        sourceImage = img
+                        refreshPreview()
+                        statusBanner = "Loaded image (\(Int(img.size.width))x\(Int(img.size.height)))"
+                    } else {
+                        statusBanner = "Unsupported image format"
+                    }
+                }
+            } catch {
+                statusBanner = "Import failed: \(error.localizedDescription)"
+            }
+        case .failure(let error):
+            statusBanner = "File picker error: \(error.localizedDescription)"
         }
     }
 
