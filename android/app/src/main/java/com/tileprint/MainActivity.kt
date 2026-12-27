@@ -53,8 +53,7 @@ class MainActivity : ComponentActivity() {
             NavTab("home", "Home", Icons.Default.Home),
             NavTab("tiling", "Tiling", Icons.Default.GridOn),
             NavTab("receipt", "Receipt", Icons.Default.ReceiptLong),
-            NavTab("printers", "Printers", Icons.Default.Print),
-            NavTab("roll", "Roll", Icons.Default.Visibility)
+            NavTab("printers", "Printers", Icons.Default.Print)
         )
 
         setContent {

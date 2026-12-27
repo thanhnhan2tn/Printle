@@ -9,6 +9,7 @@ struct ContentView: View {
     @State private var selectedTab = 0
     @State private var virtualRoll = VirtualMockTransport()
     @State private var statusBanner: String?
+    @State private var showVirtualRoll = false
 
     var activePrinter: PrinterProfile? {
         printers.first(where: { $0.isActive }) ?? printers.first
@@ -16,7 +17,7 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            HomeView(printers: printers, activePrinter: activePrinter, selectedTab: $selectedTab)
+            HomeView(printers: printers, activePrinter: activePrinter, selectedTab: $selectedTab, onOpenVirtualRoll: { showVirtualRoll = true })
                 .tabItem { Label("Home", systemImage: "house.fill") }
                 .tag(0)
 
@@ -28,13 +29,12 @@ struct ContentView: View {
                 .tabItem { Label("Receipt", systemImage: "doc.text.fill") }
                 .tag(2)
 
-            PrintersView(printers: printers, virtualRoll: virtualRoll, statusBanner: $statusBanner)
+            PrintersView(printers: printers, virtualRoll: virtualRoll, statusBanner: $statusBanner, onOpenVirtualRoll: { showVirtualRoll = true })
                 .tabItem { Label("Printers", systemImage: "printer.fill") }
                 .tag(3)
-
+        }
+        .sheet(isPresented: $showVirtualRoll) {
             MockRollView(virtualRoll: virtualRoll)
-                .tabItem { Label("Roll", systemImage: "scroll.fill") }
-                .tag(4)
         }
         .safeAreaInset(edge: .top) {
             if let banner = statusBanner {
@@ -117,6 +117,7 @@ struct HomeView: View {
     let printers: [PrinterProfile]
     let activePrinter: PrinterProfile?
     @Binding var selectedTab: Int
+    let onOpenVirtualRoll: () -> Void
     @Query(sort: \PrintHistoryItem.createdAt, order: .reverse) private var history: [PrintHistoryItem]
 
     var body: some View {
@@ -136,7 +137,7 @@ struct HomeView: View {
                     Button("Open Auto-Tiling Studio") { selectedTab = 1 }
                     Button("Open Receipt Builder") { selectedTab = 2 }
                     Button("Manage Printers") { selectedTab = 3 }
-                    Button("View Virtual Roll") { selectedTab = 4 }
+                    Button("View Virtual Roll") { onOpenVirtualRoll() }
                 }
 
                 Section("Recent Jobs") {
@@ -206,103 +207,11 @@ struct TilingStudioView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Source") {
-                    PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                        Label("Pick Photo from Library", systemImage: "photo.on.rectangle")
-                    }
-                    Button {
-                        showImporter = true
-                    } label: {
-                        Label("Import File (PDF / Image)", systemImage: "doc.badge.plus")
-                    }
-                    Button {
-                        loadFromAppGroup()
-                    } label: {
-                        Label("Check Share Extension Inbox", systemImage: "tray.and.arrow.down")
-                    }
-                    if pdfPageCount > 1 {
-                        Stepper("PDF Page \(pdfCurrentPage + 1) / \(pdfPageCount)", value: $pdfCurrentPage, in: 0...(pdfPageCount - 1))
-                            .onChange(of: pdfCurrentPage) { _, newPage in
-                                if let url = pdfURL {
-                                    sourceImage = TileRenderer.renderPDFPage(url: url, pageIndex: newPage)?.image
-                                    refreshPreview()
-                                }
-                            }
-                    }
-                    Picker("Target Size", selection: $paperTarget) {
-                        ForEach(PaperTarget.allCases) { t in Text(t.rawValue).tag(t) }
-                    }
-                    Picker("Mode", selection: $mode) {
-                        ForEach(TilingMode.allCases) { m in Text(m.displayName).tag(m) }
-                    }
-                }
-
-                Section("Alignment & Dithering") {
-                    Stepper("Overlap: \(Int(overlapMm)) mm", value: $overlapMm, in: 0...10, step: 1)
-                    if mode == .grid2D {
-                        Stepper("Tile Height: \(Int(tileHeightMm)) mm", value: $tileHeightMm, in: 80...250, step: 10)
-                    }
-                    Toggle("Auto-Orientation", isOn: $autoOrientation)
-                    Toggle("Crop Marks", isOn: $cropMarks)
-                    Toggle("Crosshairs", isOn: $crosshairs)
-                    Toggle("Mini-Map Header", isOn: $miniMapHeader)
-                    Picker("Rotate", selection: $rotationDegrees) {
-                        Text("0°").tag(0)
-                        Text("90°").tag(90)
-                        Text("180°").tag(180)
-                        Text("270°").tag(270)
-                    }
-                    .pickerStyle(.segmented)
-                    Toggle("Flip Horizontal", isOn: $flipHorizontal)
-                    Toggle("Flip Vertical", isOn: $flipVertical)
-                    Picker("Dithering", selection: $ditherAlg) {
-                        ForEach(DitherAlgorithm.allCases) { a in Text(a.rawValue).tag(a) }
-                    }
-                }
-
-                if let prev = previewImage {
-                    Section("Live Tile Preview") {
-                        Image(uiImage: prev)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(maxHeight: 240)
-                    }
-                }
-
-                Section("Plan: \(plan.rows)x\(plan.cols) = \(plan.tiles.count) tiles") {
-                    ForEach(Array(plan.tiles.enumerated()), id: \.element.id) { idx, tile in
-                        Button {
-                            selectedTileIndex = idx
-                            refreshPreview()
-                        } label: {
-                            HStack {
-                                Text(tile.label).bold()
-                                if idx == selectedTileIndex {
-                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.blue)
-                                }
-                                Spacer()
-                                Text("\(tile.srcW)x\(tile.srcH) @ (\(tile.srcX),\(tile.srcY))")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-
-                Section("Print Actions") {
-                    Button("Start Guided Print Queue (\(plan.tiles.count) tiles)") {
-                        guidedQueueIndex = 0
-                        guidedQueueActive = true
-                    }
-                    .disabled(sourceImage == nil)
-
-                    Button("Reprint Selected Tile (\(plan.tiles[min(selectedTileIndex, plan.tiles.count - 1)].label))") {
-                        Task {
-                            let tile = plan.tiles[min(selectedTileIndex, plan.tiles.count - 1)]
-                            await printTile(tile)
-                        }
-                    }
-                    .disabled(sourceImage == nil)
-                }
+                sourceSection
+                alignmentSection
+                previewSection
+                planSection
+                printActionsSection
             }
             .navigationTitle("Tiling Studio")
             .onChange(of: selectedPhotoItem) { _, newItem in
@@ -401,6 +310,119 @@ struct TilingStudioView: View {
             } message: {
                 Text("Tear off the previous strip, then tap Print for tile \(plan.tiles[min(guidedQueueIndex, plan.tiles.count - 1)].label).")
             }
+        }
+    }
+
+    @ViewBuilder
+    private var sourceSection: some View {
+        Section("Source") {
+            PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                Label("Pick Photo from Library", systemImage: "photo.on.rectangle")
+            }
+            Button {
+                showImporter = true
+            } label: {
+                Label("Import File (PDF / Image)", systemImage: "doc.badge.plus")
+            }
+            Button {
+                loadFromAppGroup()
+            } label: {
+                Label("Check Share Extension Inbox", systemImage: "tray.and.arrow.down")
+            }
+            if pdfPageCount > 1 {
+                Stepper("PDF Page \(pdfCurrentPage + 1) / \(pdfPageCount)", value: $pdfCurrentPage, in: 0...(pdfPageCount - 1))
+                    .onChange(of: pdfCurrentPage) { _, newPage in
+                        if let url = pdfURL {
+                            sourceImage = TileRenderer.renderPDFPage(url: url, pageIndex: newPage)?.image
+                            refreshPreview()
+                        }
+                    }
+            }
+            Picker("Target Size", selection: $paperTarget) {
+                ForEach(PaperTarget.allCases) { t in Text(t.rawValue).tag(t) }
+            }
+            Picker("Mode", selection: $mode) {
+                ForEach(TilingMode.allCases) { m in Text(m.displayName).tag(m) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var alignmentSection: some View {
+        Section("Alignment & Dithering") {
+            Stepper("Overlap: \(Int(overlapMm)) mm", value: $overlapMm, in: 0...10, step: 1)
+            if mode == .grid2D {
+                Stepper("Tile Height: \(Int(tileHeightMm)) mm", value: $tileHeightMm, in: 80...250, step: 10)
+            }
+            Toggle("Auto-Orientation", isOn: $autoOrientation)
+            Toggle("Crop Marks", isOn: $cropMarks)
+            Toggle("Crosshairs", isOn: $crosshairs)
+            Toggle("Mini-Map Header", isOn: $miniMapHeader)
+            Picker("Rotate", selection: $rotationDegrees) {
+                Text("0°").tag(0)
+                Text("90°").tag(90)
+                Text("180°").tag(180)
+                Text("270°").tag(270)
+            }
+            .pickerStyle(.segmented)
+            Toggle("Flip Horizontal", isOn: $flipHorizontal)
+            Toggle("Flip Vertical", isOn: $flipVertical)
+            Picker("Dithering", selection: $ditherAlg) {
+                ForEach(DitherAlgorithm.allCases) { a in Text(a.rawValue).tag(a) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var previewSection: some View {
+        if let prev = previewImage {
+            Section("Live Tile Preview") {
+                Image(uiImage: prev)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxHeight: 240)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var planSection: some View {
+        Section("Plan: \(plan.rows)x\(plan.cols) = \(plan.tiles.count) tiles") {
+            ForEach(Array(plan.tiles.enumerated()), id: \.element.id) { idx, tile in
+                Button {
+                    selectedTileIndex = idx
+                    refreshPreview()
+                } label: {
+                    HStack {
+                        Text(tile.label).bold()
+                        if idx == selectedTileIndex {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.blue)
+                        }
+                        Spacer()
+                        Text("\(tile.srcW)x\(tile.srcH) @ (\(tile.srcX),\(tile.srcY))")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var printActionsSection: some View {
+        Section("Print Actions") {
+            Button("Start Guided Print Queue (\(plan.tiles.count) tiles)") {
+                guidedQueueIndex = 0
+                guidedQueueActive = true
+            }
+            .disabled(sourceImage == nil)
+
+            Button("Reprint Selected Tile (\(plan.tiles[min(selectedTileIndex, plan.tiles.count - 1)].label))") {
+                Task {
+                    let tile = plan.tiles[min(selectedTileIndex, plan.tiles.count - 1)]
+                    await printTile(tile)
+                }
+            }
+            .disabled(sourceImage == nil)
         }
     }
 
@@ -553,6 +575,7 @@ struct PrintersView: View {
     let printers: [PrinterProfile]
     let virtualRoll: VirtualMockTransport
     @Binding var statusBanner: String?
+    let onOpenVirtualRoll: () -> Void
 
     @StateObject private var bleScanner = BlePrinterScanner()
     @State private var showAdd = false
@@ -602,7 +625,10 @@ struct PrintersView: View {
             }
             .navigationTitle("Printers")
             .toolbar {
-                Button { showAdd = true } label: { Image(systemName: "plus") }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button { onOpenVirtualRoll() } label: { Image(systemName: "scroll.fill") }
+                    Button { showAdd = true } label: { Image(systemName: "plus") }
+                }
             }
             .sheet(isPresented: $showAdd) {
                 NavigationStack {
