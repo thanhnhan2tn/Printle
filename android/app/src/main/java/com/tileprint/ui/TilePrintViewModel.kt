@@ -53,6 +53,9 @@ data class TilingUiState(
     val cropMarks: Boolean = true,
     val crosshairs: Boolean = true,
     val miniMapHeader: Boolean = true,
+    val rotationDegrees: Int = 0,
+    val flipHorizontal: Boolean = false,
+    val flipVertical: Boolean = false,
     val ditherAlgorithm: DitherAlgorithm = DitherAlgorithm.ATKINSON,
     val plan: TilingPlan? = null,
     val selectedTileIndex: Int = 0,
@@ -402,6 +405,9 @@ class TilePrintViewModel(application: Application) : AndroidViewModel(applicatio
         cropMarks: Boolean? = null,
         crosshairs: Boolean? = null,
         miniMapHeader: Boolean? = null,
+        rotationDegrees: Int? = null,
+        flipHorizontal: Boolean? = null,
+        flipVertical: Boolean? = null,
         ditherAlgorithm: DitherAlgorithm? = null
     ) {
         _tilingState.update { s ->
@@ -414,6 +420,9 @@ class TilePrintViewModel(application: Application) : AndroidViewModel(applicatio
                 cropMarks = cropMarks ?: s.cropMarks,
                 crosshairs = crosshairs ?: s.crosshairs,
                 miniMapHeader = miniMapHeader ?: s.miniMapHeader,
+                rotationDegrees = rotationDegrees ?: s.rotationDegrees,
+                flipHorizontal = flipHorizontal ?: s.flipHorizontal,
+                flipVertical = flipVertical ?: s.flipVertical,
                 ditherAlgorithm = ditherAlgorithm ?: s.ditherAlgorithm
             )
         }
@@ -425,16 +434,32 @@ class TilePrintViewModel(application: Application) : AndroidViewModel(applicatio
         renderSelectedTilePreview()
     }
 
+    private fun applyTransform(src: Bitmap, rotationDegrees: Int, flipH: Boolean, flipV: Boolean): Bitmap {
+        if (rotationDegrees % 360 == 0 && !flipH && !flipV) return src
+        val matrix = android.graphics.Matrix().apply {
+            if (flipH || flipV) {
+                postScale(if (flipH) -1f else 1f, if (flipV) -1f else 1f, src.width / 2f, src.height / 2f)
+            }
+            if (rotationDegrees % 360 != 0) {
+                postRotate(rotationDegrees.toFloat())
+            }
+        }
+        return Bitmap.createBitmap(src, 0, 0, src.width, src.height, matrix, true)
+    }
+
     fun recomputeTiling() {
         val s = _tilingState.value
-        val src = s.sourceBitmap ?: return
+        val rawSrc = s.sourceBitmap ?: return
         val printerDots = activePrinter()?.printableDots ?: 384
 
-        val targetWmm = s.paperTarget.widthMm
+        val swapped = (s.rotationDegrees % 180 != 0)
+        val targetWmm = if (swapped && s.paperTarget != PaperTarget.CUSTOM) s.paperTarget.heightMm else s.paperTarget.widthMm
         val targetHmm = if (s.paperTarget == PaperTarget.CUSTOM) {
-            targetWmm * (src.height.toDouble() / src.width.coerceAtLeast(1))
+            val effW = if (swapped) rawSrc.height else rawSrc.width
+            val effH = if (swapped) rawSrc.width else rawSrc.height
+            targetWmm * (effH.toDouble() / effW.coerceAtLeast(1))
         } else {
-            s.paperTarget.heightMm
+            if (swapped) s.paperTarget.widthMm else s.paperTarget.heightMm
         }
 
         val plan = TilingEngine.computePlan(
@@ -455,7 +480,8 @@ class TilePrintViewModel(application: Application) : AndroidViewModel(applicatio
     private fun renderSelectedTilePreview() {
         viewModelScope.launch(Dispatchers.Default) {
             val s = _tilingState.value
-            val src = s.sourceBitmap ?: return@launch
+            val rawSrc = s.sourceBitmap ?: return@launch
+            val src = applyTransform(rawSrc, s.rotationDegrees, s.flipHorizontal, s.flipVertical)
             val plan = s.plan ?: return@launch
             val tile = plan.tiles.getOrNull(s.selectedTileIndex) ?: return@launch
             val printerDots = activePrinter()?.printableDots ?: 384
@@ -545,12 +571,13 @@ class TilePrintViewModel(application: Application) : AndroidViewModel(applicatio
             return
         }
         val s = _tilingState.value
-        val src = s.sourceBitmap ?: return
+        val rawSrc = s.sourceBitmap ?: return
         val plan = s.plan ?: return
 
         viewModelScope.launch {
             _tilingState.update { it.copy(isPrinting = true) }
             val tileBmp = withContext(Dispatchers.Default) {
+                val src = applyTransform(rawSrc, s.rotationDegrees, s.flipHorizontal, s.flipVertical)
                 TilingEngine.renderTileBitmapFromSource(
                     source = src,
                     plan = plan,

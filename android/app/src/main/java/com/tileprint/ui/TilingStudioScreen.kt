@@ -206,6 +206,27 @@ fun TilingStudioScreen(vm: TilePrintViewModel) {
                 ToggleItem("Crosshairs", state.crosshairs) { vm.updateTilingOptions(crosshairs = it) }
                 ToggleItem("Mini-Map", state.miniMapHeader) { vm.updateTilingOptions(miniMapHeader = it) }
             }
+            Spacer(Modifier.height(6.dp))
+            Text("Rotate & Flip (Orientation)", style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0, 90, 180, 270).forEach { deg ->
+                    FilterChip(
+                        selected = state.rotationDegrees == deg,
+                        onClick = { vm.updateTilingOptions(rotationDegrees = deg) },
+                        label = { Text("${deg}°") }
+                    )
+                }
+                FilterChip(
+                    selected = state.flipHorizontal,
+                    onClick = { vm.updateTilingOptions(flipHorizontal = !state.flipHorizontal) },
+                    label = { Text("Flip H") }
+                )
+                FilterChip(
+                    selected = state.flipVertical,
+                    onClick = { vm.updateTilingOptions(flipVertical = !state.flipVertical) },
+                    label = { Text("Flip V") }
+                )
+            }
         }
 
         // Dithering selector

@@ -176,6 +176,9 @@ struct TilingStudioView: View {
     @State private var cropMarks = true
     @State private var crosshairs = true
     @State private var miniMapHeader = true
+    @State private var rotationDegrees = 0
+    @State private var flipHorizontal = false
+    @State private var flipVertical = false
     @State private var ditherAlg: DitherAlgorithm = .atkinson
     @State private var selectedTileIndex = 0
     @State private var showImporter = false
@@ -186,9 +189,12 @@ struct TilingStudioView: View {
 
     var plan: TilingPlan {
         let dots = activePrinter?.printableDots ?? 384
+        let swapped = (rotationDegrees % 180 != 0)
+        let wMm = swapped ? paperTarget.heightMm : paperTarget.widthMm
+        let hMm = swapped ? paperTarget.widthMm : paperTarget.heightMm
         return TilingEngine.computePlan(
-            sourceWidthMm: paperTarget.widthMm,
-            sourceHeightMm: paperTarget.heightMm,
+            sourceWidthMm: wMm,
+            sourceHeightMm: hMm,
             printableWidthDots: dots,
             overlapMm: overlapMm,
             mode: mode,
@@ -240,6 +246,15 @@ struct TilingStudioView: View {
                     Toggle("Crop Marks", isOn: $cropMarks)
                     Toggle("Crosshairs", isOn: $crosshairs)
                     Toggle("Mini-Map Header", isOn: $miniMapHeader)
+                    Picker("Rotate", selection: $rotationDegrees) {
+                        Text("0°").tag(0)
+                        Text("90°").tag(90)
+                        Text("180°").tag(180)
+                        Text("270°").tag(270)
+                    }
+                    .pickerStyle(.segmented)
+                    Toggle("Flip Horizontal", isOn: $flipHorizontal)
+                    Toggle("Flip Vertical", isOn: $flipVertical)
                     Picker("Dithering", selection: $ditherAlg) {
                         ForEach(DitherAlgorithm.allCases) { a in Text(a.rawValue).tag(a) }
                     }
@@ -321,6 +336,9 @@ struct TilingStudioView: View {
             .onChange(of: cropMarks) { _, _ in refreshPreview() }
             .onChange(of: crosshairs) { _, _ in refreshPreview() }
             .onChange(of: miniMapHeader) { _, _ in refreshPreview() }
+            .onChange(of: rotationDegrees) { _, _ in selectedTileIndex = 0; refreshPreview() }
+            .onChange(of: flipHorizontal) { _, _ in refreshPreview() }
+            .onChange(of: flipVertical) { _, _ in refreshPreview() }
             .fileImporter(isPresented: $showImporter, allowedContentTypes: [.image, .pdf]) { result in
                 switch result {
                 case .success(let url):
@@ -403,7 +421,8 @@ struct TilingStudioView: View {
     }
 
     private func refreshPreview() {
-        guard let src = sourceImage else { return }
+        guard let rawSrc = sourceImage else { return }
+        let src = TileRenderer.transformImage(rawSrc, rotationDegrees: rotationDegrees, flipH: flipHorizontal, flipV: flipVertical)
         let dots = activePrinter?.printableDots ?? 384
         let tile = plan.tiles[min(selectedTileIndex, plan.tiles.count - 1)]
         previewImage = TileRenderer.renderTile(
@@ -419,7 +438,8 @@ struct TilingStudioView: View {
     }
 
     private func printTile(_ tile: TileSpec) async {
-        guard let src = sourceImage else { return }
+        guard let rawSrc = sourceImage else { return }
+        let src = TileRenderer.transformImage(rawSrc, rotationDegrees: rotationDegrees, flipH: flipHorizontal, flipV: flipVertical)
         let dots = activePrinter?.printableDots ?? 384
         let tileImg = TileRenderer.renderTile(
             source: src,

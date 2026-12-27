@@ -48,20 +48,6 @@ Most thermal printer apps only print narrow receipts—or bundle bloated, ad-hea
 
 ---
 
-## Hardware & OS Integration (Zero-Bloat Native)
-
-| Feature | Android (Kotlin / Jetpack Compose) | iOS (Swift / SwiftUI) |
-| :--- | :--- | :--- |
-| **Bluetooth Classic (SPP)** | Native `BluetoothSocket` with 3-tier RFCOMM fallback (tested with **MTP-2**) | — |
-| **Bluetooth Low Energy (BLE)** | Native `BluetoothGatt` dynamic characteristic discovery & MTU chunking | Native `CoreBluetooth` (`CBCentralManager`) + MTU-aware chunking |
-| **USB OTG** | Native `UsbManager` bulk transfer | — |
-| **Network (TCP/IP)** | Raw `Socket` port `9100` | Native `Network.framework` (`NWConnection`) port `9100` |
-| **Auto-Discover & Connect Popup** | Thermer-style live scanner popup when printing without an active connection | Live BLE printer scanner in Printers manager |
-| **Share-to-Print** | Native `ACTION_SEND` Intent (Images & PDFs) | Native `ShareExtension` + App Groups (`group.com.tileprint.shared`) |
-| **Virtual Mock Printer** | Built-in `GS v 0` decoder & thermal roll viewer | Built-in `GS v 0` decoder & thermal roll viewer |
-
----
-
 ## Try It Now (Direct Pre-Release Downloads)
 
 Since Printile is not on the App Store or Google Play yet, you can install the latest builds directly:

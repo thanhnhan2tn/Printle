@@ -62,6 +62,31 @@ enum TileRenderer {
         return (img, doc.pageCount)
     }
 
+    static func transformImage(_ image: UIImage, rotationDegrees: Int, flipH: Bool, flipV: Bool) -> UIImage {
+        let deg = ((rotationDegrees % 360) + 360) % 360
+        if deg == 0 && !flipH && !flipV { return image }
+
+        let origSize = image.size
+        let swapped = (deg == 90 || deg == 270)
+        let targetSize = swapped ? CGSize(width: origSize.height, height: origSize.width) : origSize
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = image.scale
+        let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
+        return renderer.image { ctx in
+            let cg = ctx.cgContext
+            cg.translateBy(x: targetSize.width / 2, y: targetSize.height / 2)
+            cg.rotate(by: CGFloat(deg) * .pi / 180.0)
+            cg.scaleBy(x: flipH ? -1.0 : 1.0, y: flipV ? -1.0 : 1.0)
+            image.draw(in: CGRect(
+                x: -origSize.width / 2,
+                y: -origSize.height / 2,
+                width: origSize.width,
+                height: origSize.height
+            ))
+        }
+    }
+
     static func renderTile(
         source: UIImage,
         plan: TilingPlan,
