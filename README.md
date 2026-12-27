@@ -119,12 +119,12 @@ Printile is an independent, 100% offline, ad-free project built for the communit
 
 <div align="center">
 
-<a href="https://www.buymeacoffee.com/thanhnhan2tn" target="_blank">
-  <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support%20Printile-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=000000" alt="Buy Me A Coffee" />
+<a href="https://ko-fi.com/nhanthai" target="_blank">
+  <img src="https://img.shields.io/badge/Ko--fi-Support%20Printile-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=FFFFFF" alt="Support on Ko-fi" />
 </a>
 &nbsp;
-<a href="https://github.com/sponsors/thanhnhan2tn" target="_blank">
-  <img src="https://img.shields.io/badge/GitHub%20Sponsors-Support%20Dev-EA4AAA?style=for-the-badge&logo=github-sponsors&logoColor=FFFFFF" alt="GitHub Sponsors" />
+<a href="https://paypal.me/thanhnhan2tn" target="_blank">
+  <img src="https://img.shields.io/badge/PayPal-Donate%20via%20PayPal.me-00457C?style=for-the-badge&logo=paypal&logoColor=FFFFFF" alt="Donate via PayPal" />
 </a>
 
 <br /><br />
