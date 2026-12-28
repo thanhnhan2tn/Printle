@@ -25,6 +25,13 @@ struct ReceiptBlock: Identifiable, Codable {
 
 enum TileRenderer {
 
+    private static var dotFormat: UIGraphicsImageRendererFormat {
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1.0
+        f.opaque = true
+        return f
+    }
+
     static func extractRGBA(from image: UIImage) -> (rgba: [UInt8], width: Int, height: Int)? {
         guard let cg = image.cgImage else { return nil }
         let w = cg.width
@@ -51,7 +58,7 @@ enum TileRenderer {
         let bounds = page.bounds(for: .mediaBox)
         let scale: CGFloat = 2.0
         let size = CGSize(width: bounds.width * scale, height: bounds.height * scale)
-        let renderer = UIGraphicsImageRenderer(size: size)
+        let renderer = UIGraphicsImageRenderer(size: size, format: dotFormat)
         let img = renderer.image { ctx in
             UIColor.white.setFill()
             ctx.fill(CGRect(origin: .zero, size: size))
@@ -70,9 +77,7 @@ enum TileRenderer {
         let swapped = (deg == 90 || deg == 270)
         let targetSize = swapped ? CGSize(width: origSize.height, height: origSize.width) : origSize
 
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = image.scale
-        let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
+        let renderer = UIGraphicsImageRenderer(size: targetSize, format: dotFormat)
         return renderer.image { ctx in
             let cg = ctx.cgContext
             cg.translateBy(x: targetSize.width / 2, y: targetSize.height / 2)
@@ -99,7 +104,7 @@ enum TileRenderer {
     ) -> UIImage {
         let headerH = miniMapHeader ? TilingEngine.headerHeightDots : 0
         let outSize = CGSize(width: printableWidthDots, height: headerH + tile.srcH)
-        let renderer = UIGraphicsImageRenderer(size: outSize)
+        let renderer = UIGraphicsImageRenderer(size: outSize, format: dotFormat)
         return renderer.image { ctx in
             UIColor.white.setFill()
             ctx.fill(CGRect(origin: .zero, size: outSize))
@@ -209,7 +214,7 @@ enum TileRenderer {
             }
         }
 
-        let renderer = UIGraphicsImageRenderer(size: CGSize(width: CGFloat(widthDots), height: max(100, estimatedH)))
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: CGFloat(widthDots), height: max(100, estimatedH)), format: dotFormat)
         return renderer.image { _ in
             UIColor.white.setFill()
             UIRectFill(CGRect(x: 0, y: 0, width: CGFloat(widthDots), height: max(100, estimatedH)))
